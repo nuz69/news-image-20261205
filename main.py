@@ -13,15 +13,12 @@ def main():
         default=None,
         help="Output directory (overrides MAKEFUN_OUTPUT_DIR env var, default /output)",
     )
+    parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Only verify entry.png exists and matches expected hash without writing to output dir",
+    )
     args = parser.parse_args()
-
-    # Determine output directory precedence: CLI arg -> MAKEFUN_OUTPUT_DIR env var -> /output
-    if args.output_dir is not None:
-        output_dir_str = args.output_dir
-    else:
-        output_dir_str = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-
-    output_dir = Path(output_dir_str)
 
     # Resolve entry.png relative to the script's own location
     script_dir = Path(__file__).resolve().parent
@@ -40,6 +37,20 @@ def main():
             f"Source file SHA-256 verification failed. Expected {expected_hash}, got {source_hash}"
         )
 
+    file_size = len(source_bytes)
+
+    if args.verify_only:
+        print(f"Verified entry.png (SHA-256: {source_hash}, {file_size} bytes)")
+        return
+
+    # Determine output directory precedence: CLI arg -> MAKEFUN_OUTPUT_DIR env var -> /output
+    if args.output_dir is not None:
+        output_dir_str = args.output_dir
+    else:
+        output_dir_str = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+
+    output_dir = Path(output_dir_str)
+
     # Create output directory if needed
     output_dir.mkdir(parents=True, exist_ok=True)
     dest_path = output_dir / "entry.png"
@@ -56,7 +67,6 @@ def main():
             f"Destination file SHA-256 verification failed. Expected {source_hash}, got {dest_hash}"
         )
 
-    file_size = len(dest_bytes)
     print(f"Successfully copied entry.png to {dest_path} (SHA-256: {dest_hash}, {file_size} bytes)")
 
 
